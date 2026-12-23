@@ -1,0 +1,11 @@
+# Omat asetukset ja äänestystiedot eivät kuulu julkaistavaan koodiin
+config.php
+data/*
+!data/.htaccess
+!data/index.html
+
+# Vanhan version tiedostot
+aanestykset.json
+*.vanha
+*.sqlite3
+*.sqlite3-*
