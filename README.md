@@ -1,79 +1,107 @@
 # Voting app for club and association meetings
 
-A small self-hosted PHP app that lets people at a meeting vote with their own phones. Originally made for the annual meeting of an amateur radio club.
+**English** · [Suomi](README.fi.md) · [Svenska](README.sv.md)
 
-*Suomeksi: [README.fi.md](README.fi.md)*
+People at a meeting vote with their own phones, and the results appear when voting closes. You run the app on your own web server. It needs only PHP: no database server, no accounts for voters and nothing to install on the phones. It was first made for the annual meeting of an amateur radio club.
 
-> **Good for:** the internal meetings of clubs, associations and housing companies where the organisers are trusted.
-> **Not for:** official elections. The server administrator can always change the program and the database.
+![Phone: choosing, vote saved, results](docs/images/phone-en.png)
+
+*On the phone: make your choices, see that the vote was saved, and see the results when voting closes. All names in the pictures are invented.*
+
+> **Good for** the internal meetings of clubs, associations and housing companies where the organisers are trusted. **Not for official elections:** whoever runs the server can always change the program and the database.
 
 ## Features
 
-- Vote by name, or with code slips (QR code, one vote per slip) when `voting_slips` is on
-- Several questions in one vote, and several choices per question
-- Everyone sees how many have voted, before and after voting, for example "12 / 25 voted"
-- Results appear only when voting closes. Ties are pointed out.
+- Several questions in one vote, and several choices per question, for example up to 3 board members
+- A blank vote option is added to every question
+- Everyone sees how many have voted, before and after voting: “12 / 25 voted”
+- Results appear only when voting closes, and ties are pointed out
 - A dropped connection neither loses a vote nor counts it twice
-- Meeting room screen, archive and a printout for the minutes
-- English (default), Finnish and Swedish
+- A screen for the meeting room, an archive and a printout for the minutes
+- English, Finnish and Swedish. Each voter can choose their own language.
 
-## Requirements
+## Two ways to vote
 
-- PHP 8.1 or newer with `pdo_sqlite` and `mbstring`
-- HTTPS
-- PHP must be able to write to the `data/` folder
+**By name (default).** The voter types their name. This is quick, but anyone who knows the address can type any name. Use it for informal votes.
+
+**With voting slips.** Everyone entitled to vote gets a printed slip with a QR code. Each slip gives one vote in each ballot, and the app does not store names. Recommended for formal meetings. Turn it on with `'voting_slips' => true`.
+
+![Printed voting slips with QR codes](docs/images/slips-en.png)
 
 ## Installation
 
+You need PHP 8.1 or newer with `pdo_sqlite` and `mbstring`, HTTPS, and write permission for PHP to the `data/` folder.
+
 1. Copy the files to your server.
-2. Open the site in a browser and choose the admin password. You get a ready-made `config.php`.
+2. Open the site in a browser and choose the admin password. The setup page gives you a ready-made `config.php`.
 3. Upload `config.php` to the same folder as `index.php`.
 4. Log in at `?page=admin`.
 
-All settings are explained in [config.example.php](config.example.php).
-
-The database is created automatically in `data/`. Its file name is random, and `.htaccess` blocks downloads on Apache.
-**Nginx does not read `.htaccess`.** Add this to the server configuration:
+The database is created automatically in `data/`. On Apache, the included `.htaccess` blocks access to it. **Nginx does not read `.htaccess`**, so add this to the server configuration:
 
 ```nginx
 location ~ /(data|app|lang)/ { deny all; }
 ```
 
-Or move the database outside the web root with the `data_dir` setting.
-
-### Behind a reverse proxy
-
-If the site is behind Nginx Proxy Manager, Cloudflare or similar, set `trusted_proxies`. Otherwise everyone appears to have the same IP address, and one visitor's wrong passwords block the admin login for everyone for 10 minutes.
+If the app is in a subfolder and this rule does not take effect, check the order of your `location` blocks. You can also move the database outside the web root with `data_dir`.
 
 ## Running a meeting
 
-These steps use voting slips, which are recommended for formal meetings. Turn them on with `'voting_slips' => true`. For informal votes by name, skip steps 1 and 2.
-
-1. **Before the meeting:** make and print the voting slips, cut them apart and shuffle them.
-2. **At the door:** give one slip to each eligible voter. Do not record who got which.
-3. Open the meeting room screen (`?page=screen`).
-4. Prepare a vote, enter the number of people present and start.
+1. If you use voting slips, make and print them, cut them apart and shuffle them. Give one to each eligible voter, and do not record who got which.
+2. Prepare the vote on the admin page and enter the number of eligible voters present.
+3. Open the meeting room screen, `?page=screen`.
+4. Start voting. The form appears on the phones automatically.
 5. Close voting when everyone has voted. The results appear on the phones and the screen.
 6. Print the result for the minutes.
-7. **After the meeting:** remove personal data under "Archive" on the admin page.
+7. After the meeting, remove personal data under “Archive”.
 
-The same slips work for every vote of the meeting. Someone without a phone can vote on another person's device with their own slip.
+The same slips work for every vote of the meeting. Someone without a phone can vote on another person’s device with their own slip. A lost slip can be replaced on the admin page.
 
-## Ballot secrecy
+![Admin page with a prepared vote](docs/images/admin-en.png)
+
+The meeting room screen shows the progress during voting and the results afterwards:
+
+![Meeting room screen during voting](docs/images/screen-open-en.png)
+
+![Meeting room screen with results](docs/images/screen-results-en.png)
+
+## Settings
+
+All settings are at the top of `config.php`.
+
+| Setting | What it does |
+|---|---|
+| `admin_password_hash` | Hash of the admin password |
+| `language` | Default language: `en`, `fi` or `sv` |
+| `default_title` | Title when no vote is open. Empty = “Voting”. |
+| `voting_slips` | `true` = voting slips can be used. Default `false`. |
+| `turnstile_enabled` | `true` = Cloudflare Turnstile on the admin login |
+| `turnstile_site_key` | Turnstile site key |
+| `turnstile_secret_key` | Turnstile secret key. Never publish it. |
+| `trusted_proxies` | Addresses of your reverse proxy. Leave empty if you do not use one. |
+| `ip_header` | Header with the visitor’s IP address. Cloudflare: `CF-Connecting-IP`. |
+| `timezone` | Time zone |
+| `max_questions` | Maximum number of questions in one vote |
+| `data_dir` | Database folder. Empty = `data/`. |
+| `poll_ms` | How often phones check for changes, in milliseconds |
+| `poll_background_ms` | The same when the page is in the background |
+
+## Ballot secrecy and security
 
 - Votes are stored only as counters. Individual ballots are never stored.
-- When voting with codes, the app stores only that a slip has been used. It stores no name, IP address or time.
-- When voting by name, the app stores the name, IP address and time, but not the choices. Anyone can type someone else's name.
-- The code is in the `#` part of the address, so it does not end up in the web server's log.
-- Limitation: anyone who can read the database during voting can watch the counters change one vote at a time. The web server's own log also shows when and from which IP address a vote was sent, but not the choices.
+- With voting slips, the app stores only that a slip has been used: no name, IP address or time.
+- When voting by name, the app stores the name, IP address and time, but not the choices.
+- The slip code is in the `#` part of the address, so it does not end up in the web server’s log.
+- Admin login is blocked for 10 minutes after 10 failed attempts from the same IP address. Behind a reverse proxy, set `trusted_proxies`, or one visitor’s wrong passwords can block everyone.
+- **Limitation:** anyone who can read the database during voting can watch the counters change one vote at a time. The web server’s own log also shows when and from which IP address a vote was sent, but not the choices.
 
 ## Updating
 
-Unpack the new version over the old one. `config.php` and the database are not in the package, so they are kept. To back up, copy `config.php` and the `data/` folder.
+Copy the new version over the old one. `config.php` and the database are not included in the package, so they are kept. To back up, copy `config.php` and the `data/` folder. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Adding a language
 
-Copy `lang/fi.php`, translate the values and add the language to the list in `app/kieli.php`. The comments and function names in the code are in Finnish.
+Copy `lang/fi.php`, translate the values and add the language to the list in `app/kieli.php`. Comments and function names in the code are in Finnish.
 
 ## License
 

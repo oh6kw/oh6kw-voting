@@ -1,75 +1,108 @@
-# Äänestysjärjestelmä yhdistyksen kokouksiin
+# Äänestysohjelma yhdistyksen kokouksiin
 
-Kevyt PHP-ohjelma, jolla kokousväki äänestää omalla puhelimella. Alun perin tehty radiokerhon vuosikokoukseen.
+[English](README.md) · **Suomi** · [Svenska](README.sv.md)
 
-*In English: [README.md](README.md)*
+Kokousväki äänestää omalla puhelimella, ja tulokset ilmestyvät, kun äänestys suljetaan. Ohjelma toimii omalla palvelimellasi ja tarvitsee vain PHP:n. Erillistä tietokantapalvelinta, tunnuksia äänestäjille tai asennuksia puhelimiin ei tarvita. Ohjelma tehtiin alun perin radiokerhon vuosikokoukseen.
 
-> **Mihin tämä sopii:** yhdistysten, kerhojen ja taloyhtiöiden omiin kokouksiin, joissa järjestäjiin luotetaan.
-> **Mihin ei:** virallisiin vaaleihin. Palvelimen ylläpitäjä pystyy aina halutessaan muuttamaan ohjelmaa ja tietokantaa.
+![Puhelin: valinnat, ääni tallennettu, tulokset](docs/images/phone-fi.png)
+
+*Puhelimella: tee valinnat, näe että ääni on tallennettu, ja katso tulokset, kun äänestys suljetaan. Kuvien nimet ovat keksittyjä.*
+
+> **Sopii** yhdistysten, kerhojen ja taloyhtiöiden omiin kokouksiin, joissa järjestäjiin luotetaan. **Ei sovi virallisiin vaaleihin:** palvelimen ylläpitäjä voi aina muuttaa ohjelmaa ja tietokantaa.
 
 ## Ominaisuudet
 
-- Äänestys nimellä tai koodilapuilla (QR-koodi, yksi ääni per lappu), kun `voting_slips` on päällä
-- Useita kohtia samassa äänestyksessä, ja kohdassa voi valita usean henkilön
-- Äänestäneiden määrä näkyy kaikille ennen äänestämistä ja sen jälkeen, esim. "12 / 25 äänestänyt"
-- Tulokset näkyvät vasta, kun äänestys suljetaan. Tasatulos ilmoitetaan.
+- Useita kohtia samassa äänestyksessä, ja kohdassa voi valita usean, esim. enintään 3 hallituksen jäsentä
+- Jokaisessa kohdassa on valmiina tyhjä ääni
+- Kaikki näkevät ennen äänestämistä ja sen jälkeen, moniko on äänestänyt: ”12 / 25 äänestänyt”
+- Tulokset näkyvät vasta, kun äänestys suljetaan, ja tasatulos ilmoitetaan
 - Katkennut yhteys ei hukkaa ääntä eikä laske sitä kahdesti
-- Kielet: englanti (oletus), suomi ja ruotsi
-- Näyttö kokoustilaan, arkisto ja tuloste pöytäkirjan liitteeksi
+- Näyttö kokoustilaan, arkisto ja tuloste pöytäkirjaan
+- Englanti, suomi ja ruotsi. Jokainen äänestäjä voi valita oman kielensä.
 
-## Vaatimukset
+## Kaksi tapaa äänestää
 
-- PHP 8.1 tai uudempi, laajennukset `pdo_sqlite` ja `mbstring`
-- HTTPS
-- PHP:llä kirjoitusoikeus `data/`-kansioon
+**Nimellä (oletus).** Äänestäjä kirjoittaa nimensä. Tämä on nopeaa, mutta kuka tahansa osoitteen tietävä voi kirjoittaa minkä nimen vain. Sopii kevyisiin äänestyksiin.
+
+**Äänestyslapuilla.** Jokainen äänioikeutettu saa tulostetun lapun, jossa on QR-koodi. Yhdellä lapulla saa yhden äänen jokaisessa äänestyksessä, eikä ohjelma tallenna nimiä. Suositellaan virallisiin kokouksiin. Laput otetaan käyttöön asetuksella `'voting_slips' => true`.
+
+![Tulostetut äänestyslaput ja QR-koodit](docs/images/slips-fi.png)
 
 ## Asennus
 
-1. Kopioi tiedostot palvelimelle.
-2. Avaa sivu selaimella ja valitse hallinnan salasana. Saat valmiin `config.php`-tiedoston.
-3. Siirrä `config.php` samaan kansioon `index.php`:n kanssa.
-4. Oletuskielen voi vaihtaa asetuksella `'language' => 'fi'`.
-5. Kirjaudu osoitteessa `?page=admin`.
+Tarvitset PHP 8.1:n tai uudemman, laajennukset `pdo_sqlite` ja `mbstring`, HTTPS:n sekä PHP:lle kirjoitusoikeuden `data/`-kansioon.
 
-Tietokanta syntyy itsestään `data/`-kansioon. Tiedoston nimi on satunnainen, ja `.htaccess` estää lataamisen Apachessa.
-**Nginx ei lue `.htaccess`-tiedostoa.** Lisää palvelimen asetuksiin:
+1. Kopioi tiedostot palvelimelle.
+2. Avaa sivu selaimella ja valitse hallinnan salasana. Asennussivu antaa valmiin `config.php`-tiedoston.
+3. Siirrä `config.php` samaan kansioon `index.php`:n kanssa.
+4. Kirjaudu osoitteessa `?page=admin`.
+
+Tietokanta syntyy itsestään `data/`-kansioon. Apachessa mukana tuleva `.htaccess` estää pääsyn siihen. **Nginx ei lue `.htaccess`-tiedostoa**, joten lisää palvelimen asetuksiin:
 
 ```nginx
 location ~ /(data|app|lang)/ { deny all; }
 ```
 
-Vaihtoehtoisesti siirrä tietokanta verkkokansion ulkopuolelle asetuksella `data_dir`.
-
-### Välityspalvelimen takana
-
-Jos sivusto on Nginx Proxy Managerin, Cloudflaren tai vastaavan takana, aseta `trusted_proxies`. Muuten kaikilla näkyy sama IP, ja yhden kävijän väärät salasanat lukitsevat kirjautumisen kaikilta 10 minuutiksi.
+Jos ohjelma on alikansiossa eikä sääntö tehoa, tarkista `location`-lohkojen järjestys. Voit myös siirtää tietokannan verkkokansion ulkopuolelle asetuksella `data_dir`.
 
 ## Kokouksen kulku
 
-Ohje on koodilapuille, joita suositellaan virallisiin kokouksiin. Ota ne käyttöön asetuksella `'voting_slips' => true`. Kevyessä nimiäänestyksessä ohita kohdat 1 ja 2.
-
-1. **Ennen kokousta:** tee ja tulosta äänestyslaput, leikkaa ne irti ja sekoita.
-2. **Ovella:** jokainen äänioikeutettu saa yhden lapun. Älä kirjaa, kuka sai minkäkin.
-3. Avaa kokoustilan näyttö (`?page=screen`).
-4. Valmistele äänestys, syötä läsnä olevien määrä ja aloita.
+1. Jos käytät äänestyslappuja, tee ja tulosta ne, leikkaa ne irti ja sekoita. Anna jokaiselle äänioikeutetulle yksi, äläkä kirjaa, kuka sai minkäkin.
+2. Valmistele äänestys hallinnassa ja syötä läsnä olevien äänioikeutettujen määrä.
+3. Avaa kokoustilan näyttö, `?page=screen`.
+4. Aloita äänestys. Lomake ilmestyy puhelimiin itsestään.
 5. Sulje äänestys, kun kaikki ovat äänestäneet. Tulokset ilmestyvät puhelimiin ja näytölle.
-6. Tulosta tulos pöytäkirjan liitteeksi.
-7. **Kokouksen jälkeen:** poista henkilötiedot arkiston kohdasta "Henkilötiedot".
+6. Tulosta tulos pöytäkirjaan.
+7. Poista henkilötiedot kokouksen jälkeen kohdasta ”Arkisto”.
 
-Samat laput käyvät kokouksen kaikkiin äänestyksiin. Jos jollakulla ei ole puhelinta, hän voi äänestää toisen laitteella omalla lapullaan.
+Samat laput käyvät kokouksen kaikkiin äänestyksiin. Jos jollakulla ei ole puhelinta, hän voi äänestää toisen laitteella omalla lapullaan. Kadonneen lapun tilalle saa uuden hallinnasta.
 
-## Vaalisalaisuus
+![Hallinta, jossa on valmisteltu äänestys](docs/images/admin-fi.png)
+
+Kokoustilan näyttö kertoo tilanteen äänestyksen aikana ja näyttää sen jälkeen tulokset:
+
+![Kokoustilan näyttö äänestyksen aikana](docs/images/screen-open-fi.png)
+
+![Kokoustilan näyttö ja tulokset](docs/images/screen-results-fi.png)
+
+## Asetukset
+
+Kaikki asetukset ovat `config.php`:n alussa.
+
+| Asetus | Mitä tekee |
+|---|---|
+| `admin_password_hash` | Hallinnan salasanan tiiviste |
+| `language` | Oletuskieli: `en`, `fi` tai `sv` |
+| `default_title` | Otsikko, kun äänestystä ei ole. Tyhjä = ”Äänestysjärjestelmä”. |
+| `voting_slips` | `true` = äänestyslaput ovat käytettävissä. Oletus `false`. |
+| `turnstile_enabled` | `true` = Cloudflare Turnstile hallinnan kirjautumiseen |
+| `turnstile_site_key` | Turnstilen julkinen avain |
+| `turnstile_secret_key` | Turnstilen salainen avain. Älä julkaise sitä. |
+| `trusted_proxies` | Välityspalvelimen osoitteet. Jätä tyhjäksi, jos sellaista ei ole. |
+| `ip_header` | Otsake, jossa on kävijän IP-osoite. Cloudflare: `CF-Connecting-IP`. |
+| `timezone` | Aikavyöhyke |
+| `max_questions` | Kohtia enintään yhdessä äänestyksessä |
+| `data_dir` | Tietokannan kansio. Tyhjä = `data/`. |
+| `poll_ms` | Kuinka usein puhelin tarkistaa tilanteen, millisekunteina |
+| `poll_background_ms` | Sama, kun sivu on taustalla |
+
+## Vaalisalaisuus ja tietoturva
 
 - Äänet tallennetaan vain laskureihin. Yksittäistä äänestyslippua ei tallenneta.
-- Koodiäänestyksessä tallennetaan tieto, että lappu on käytetty. Nimeä, IP-osoitetta ja kellonaikaa ei tallenneta.
-- Nimiäänestyksessä tallennetaan nimi, IP-osoite ja kellonaika, mutta ei valintoja. Kuka tahansa voi kirjoittaa toisen nimen.
-- Koodi on osoitteen `#`-osassa, joten se ei päädy web-palvelimen lokiin.
-- Rajoitus: joka pääsee lukemaan tietokantaa kesken äänestyksen, voi seurata laskureiden muuttumista ääni kerrallaan. Web-palvelimen oma loki kertoo lisäksi, mistä IP-osoitteesta ja milloin ääni lähetettiin, mutta ei valintoja.
+- Äänestyslapuista tallennetaan vain tieto, että lappu on käytetty: ei nimeä, IP-osoitetta eikä aikaa.
+- Nimiäänestyksessä tallennetaan nimi, IP-osoite ja aika, mutta ei valintoja.
+- Lapun koodi on osoitteen `#`-osassa, joten se ei päädy palvelimen lokiin.
+- Hallinnan kirjautuminen lukittuu 10 minuutiksi, kun samasta IP-osoitteesta tulee 10 väärää yritystä. Aseta välityspalvelimen takana `trusted_proxies`, tai yhden kävijän väärät salasanat voivat lukita kirjautumisen kaikilta.
+- **Rajoitus:** joka pääsee lukemaan tietokantaa kesken äänestyksen, voi seurata laskureiden muuttumista ääni kerrallaan. Palvelimen oma loki kertoo lisäksi, milloin ja mistä IP-osoitteesta ääni lähetettiin, mutta ei valintoja.
 
 ## Päivitys
 
-Pura uusi versio vanhan päälle. `config.php` ja tietokanta eivät ole paketissa, joten ne säilyvät. Varmuuskopioksi riittää `config.php` ja `data/`-kansio.
+Kopioi uusi versio vanhan päälle. `config.php` ja tietokanta eivät ole paketissa, joten ne säilyvät. Varmuuskopioksi riittävät `config.php` ja `data/`-kansio. Muutokset on listattu englanniksi tiedostossa [CHANGELOG.md](CHANGELOG.md).
+
+## Uuden kielen lisääminen
+
+Kopioi `lang/fi.php`, käännä arvot ja lisää kieli luetteloon tiedostossa `app/kieli.php`. Koodin kommentit ja funktioiden nimet ovat suomeksi.
 
 ## Lisenssi
 
-MIT, ks. [LICENSE](LICENSE). Mukana on Kazuhiko Arasen [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
+MIT, katso [LICENSE](LICENSE). Mukana on Kazuhiko Arasen [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
