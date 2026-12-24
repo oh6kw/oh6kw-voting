@@ -30,7 +30,7 @@
     }
     function luonnos() {
         const l = A.muisti.hae('luonnos');
-        return l && l.id === tila.id ? l : { id: tila.id, nimi: '', valinnat: {} };
+        return l && l.id === tila.id ? l : { id: tila.id, nimi: A.muisti.hae('nimi') || '', valinnat: {} };
     }
 
     function paivita() {
@@ -43,13 +43,13 @@
         if (A.muisti.hae('lahetys')) { nayta('lahetys', piirraLahetys); laheta(); return; }
         if (tila.tila === 'none') return nayta('odota', piirraOdota);
         if (tila.tila === 'closed') return nayta('tulos:' + tila.id, function () { return [A.tulokset(tila)]; });
-        if (onAanestetty()) return nayta('kiitos:' + tila.id, piirraKiitos);
+        if (onAanestetty()) { nayta('kiitos:' + tila.id + !!tila.live, piirraKiitos); haeTilanne(); return; }
         if (tila.tapa === 'koodi') {
             const koodi = A.muisti.hae('koodi');
             if (!koodi) return nayta('koodi', piirraKoodi);
             const avain = tila.id + '|' + koodi;
             if (koodinTila.avain !== avain) { nayta('tarkistetaan', piirraTarkistetaan); tarkistaKoodi(avain, koodi); return; }
-            if (koodinTila.tulos === 'kaytetty') return nayta('kaytetty:' + avain, piirraKaytetty);
+            if (koodinTila.tulos === 'kaytetty') { nayta('kaytetty:' + avain + !!tila.live, piirraKaytetty); haeTilanne(); return; }
         }
         nayta((tarkistus ? 'tarkista:' : 'lomake:') + tila.id, tarkistus ? piirraTarkista : piirraLomake);
     }
@@ -88,14 +88,30 @@
             A.el('p', '', A.t('The results appear here when voting closes.'))
         ];
         if (tila.tapa === 'koodi') osat.push(nappi(A.t('Vote with another slip'), 'harmaa', vaihdaLappu));
-        return [A.el('div', 'laatikko keski', osat)];
+        return [A.el('div', 'laatikko keski', osat), A.el('div', 'livetilanne')];
     }
     function piirraKaytetty() {
         return [A.el('div', 'laatikko keski', [
             A.el('h2', '', A.t('This slip has already been used')),
             A.el('p', '', A.t('Each slip works once in every vote. The results appear here when voting closes.')),
             nappi(A.t('Vote with another slip'), 'harmaa', vaihdaLappu)
-        ])];
+        ]), A.el('div', 'livetilanne')];
+    }
+    // Tilanne näytetään vasta oman äänen jälkeen, ja vain jos se on valittu hallinnassa.
+    let tilannePyynto = false;
+    async function haeTilanne() {
+        if (!tila.live || tilannePyynto) return;
+        tilannePyynto = true;
+        try {
+            const t = await A.pyynto('naytto');
+            const kohde = nakyma.querySelector('.livetilanne');
+            const sisalto = JSON.stringify([t.id, t.kohdat]);
+            if (kohde && t.live && t.id === tila.id && kohde.dataset.sisalto !== sisalto) {
+                kohde.dataset.sisalto = sisalto;
+                kohde.replaceChildren(A.el('h2', 'keski', A.t('The standings now')), A.tulokset(t));
+            }
+        } catch (e) { /* seuraava live-päivitys yrittää uudelleen */ }
+        tilannePyynto = false;
     }
     function piirraTarkistetaan() {
         return [A.el('p', 'laatikko keski himmea', A.t('Checking the voting slip…'))];
@@ -175,18 +191,28 @@
             lomake.appendChild(A.el('div', 'laatikko', [otsikko, kentta]));
         }
 
+        const kohdat = A.el('div', 'kohdat' + (tila.kohdat.length === 1 ? ' yksi' : ''));
+        const valmiina = A.el('p', 'valmiina');
+        valmiina.setAttribute('aria-live', 'polite');
+        function paivitaValmiina() {
+            valmiina.textContent = A.t('{n} / {max} questions answered', {
+                n: tila.kohdat.filter(function (k) { return (l.valinnat[k.id] || []).length; }).length, max: tila.kohdat.length
+            });
+        }
         tila.kohdat.forEach(function (k) {
             const kortti = A.el('fieldset', 'laatikko kysymys', A.el('legend', '', k.otsikko));
             kortti.id = 'kohta' + k.id;
             const laskuri = A.el('p', 'laskuri');
             laskuri.setAttribute('aria-live', 'polite');
             kortti.appendChild(k.max > 1 ? laskuri : A.el('p', 'laskuri', A.t('Choose one')));
+            const lista = A.el('div', 'vaihtoehdot');
+            kortti.appendChild(lista);
             const kentat = k.vaihtoehdot.map(function (v) {
                 const kentta = A.el('input');
                 kentta.type = k.max > 1 ? 'checkbox' : 'radio';
                 kentta.name = 'k' + k.id;
                 kentta.checked = (l.valinnat[k.id] || []).indexOf(v.id) >= 0;
-                kortti.appendChild(A.el('label', 'valinta' + (v.tyhja ? ' tyhja' : ''), [kentta, A.el('span', '', v.nimi)]));
+                lista.appendChild(A.el('label', 'valinta' + (v.tyhja ? ' tyhja' : ''), [kentta, A.el('span', '', v.nimi)]));
                 return { kentta: kentta, v: v };
             });
             function paivitaKohta(muutettu) {
@@ -211,14 +237,19 @@
                     l.valinnat[k.id] = valitut.map(function (x) { return x.v.id; });
                     kortti.classList.remove('puuttuu');
                     tallenna();
+                    paivitaValmiina();
                 }
             }
             kentat.forEach(function (x) { x.kentta.addEventListener('change', function () { paivitaKohta(x); }); });
             paivitaKohta(null);
-            lomake.appendChild(kortti);
+            kohdat.appendChild(kortti);
         });
+        lomake.appendChild(kohdat);
 
-        lomake.appendChild(A.el('button', 'nappi iso', A.t('Review choices')));
+        paivitaValmiina();
+        lomake.appendChild(A.el('div', 'alapalkki', A.el('div', 'alarivi', [
+            valmiina, A.el('button', 'nappi iso', A.t('Review choices'))
+        ])));
         lomake.addEventListener('submit', function (ev) {
             ev.preventDefault();
             if (tila.tapa === 'nimi' && !/[A-Za-zÀ-ž0-9]/.test(l.nimi)) {
@@ -291,6 +322,8 @@
                 if (v.ok) {
                     ilmoita('');
                     A.muisti.poista('luonnos');
+                    // Seuraavassa äänestyksessä nimi on valmiina.
+                    if (paketti.nimi) A.muisti.aseta('nimi', paketti.nimi);
                     A.muisti.aseta('aanestetty', { id: paketti.id, koodi: paketti.koodi });
                 } else {
                     // Palvelin hylkäsi äänen varmasti, joten lomakkeelle voi palata.

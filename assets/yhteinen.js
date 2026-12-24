@@ -150,6 +150,7 @@ A.maara = function (kohde, maara, lasna) {
 
 A.tulokset = function (tila) {
     const ulos = A.el('div', 'tulokset');
+    const auki = tila.tila === 'open';
     tila.kohdat.forEach(function (k) {
         const kortti = A.el('section', 'laatikko tulos', A.el('h2', '', k.otsikko));
         if (k.max > 1) kortti.appendChild(A.el('p', 'himmea', A.t('Up to {n} to be chosen', { n: k.max })));
@@ -159,7 +160,7 @@ A.tulokset = function (tila) {
             if (v.merkinta) {
                 nimi.appendChild(document.createTextNode(' '));
                 nimi.appendChild(A.el('span', 'merkki ' + v.merkinta,
-                    v.merkinta === 'tasan' ? A.t('Tie') : (k.max > 1 ? A.t('✓ Elected') : A.t('✓ Most votes'))));
+                    v.merkinta === 'tasan' ? A.t(auki ? 'Tied' : 'Tie') : auki ? A.t('Leading') : (k.max > 1 ? A.t('✓ Elected') : A.t('✓ Most votes'))));
             }
             const taytto = A.el('div');
             taytto.style.width = Math.round(100 * v.aanet / eniten) + '%';
@@ -167,7 +168,7 @@ A.tulokset = function (tila) {
                 nimi, A.el('strong', '', v.aanet), A.el('div', 'palkki', taytto)
             ]));
         });
-        if (k.tasatulos) kortti.appendChild(A.el('p', 'ilmoitus huomio', A.t('Tie for the last place. The meeting settles it.')));
+        if (k.tasatulos && !auki) kortti.appendChild(A.el('p', 'ilmoitus huomio', A.t('Tie for the last place. The meeting settles it.')));
         ulos.appendChild(kortti);
     });
     return ulos;

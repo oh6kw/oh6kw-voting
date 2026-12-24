@@ -10,7 +10,7 @@
  */
 declare(strict_types=1);
 
-const VERSIO = '2.2.0';
+const VERSIO = '2.3.1';
 
 if (PHP_VERSION_ID < 80100) {
     http_response_code(500);
@@ -91,6 +91,9 @@ function kasitteleApi(string $api): never
 {
     if ($api === 'tila') {
         json(julkinenTila());
+    }
+    if ($api === 'naytto') {
+        json(julkinenTila(true));
     }
     if ($api === 'hallinta') {
         hallintaApi();

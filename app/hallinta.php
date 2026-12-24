@@ -126,6 +126,11 @@ function hallintaPost(): never
                 sulje($id);
                 viesti('hyva', t('Voting is closed and everyone can see the results.'));
                 break;
+            case 'live_paalle':
+            case 'live_pois':
+                vaihdaLive($id, $toiminto === 'live_paalle');
+                viesti('hyva', $toiminto === 'live_paalle' ? t('The standings are now shown live.') : t('The standings are now hidden until voting closes.'));
+                break;
             case 'piilota':
                 piilota($id);
                 viesti('hyva', t('The results are now hidden. The vote is kept in the archive.'));
@@ -223,11 +228,13 @@ function hallintaSivu(): void
         $viime = $e ?: (kysy('SELECT * FROM elections ORDER BY created_at DESC, rowid DESC LIMIT 1')->fetch() ?: null);
         $luonnos = $viime ? [
             'nimi' => $viime['name'], 'tapa' => $viime['mode'], 'lasna' => $viime['expected'],
+            // Uudessa äänestyksessä live on aina pois, kunnes se valitaan.
+            'live' => $tila === 'prepared' && $viime['live'],
             'kohdat' => array_map(static fn($k) => [
                 'otsikko' => $k['otsikko'], 'max' => $k['max'],
                 'vaihtoehdot' => array_column(array_filter($k['vaihtoehdot'], static fn($v) => !$v['tyhja']), 'nimi'),
             ], kohdat($viime['id'])),
-        ] : ['nimi' => oletusNimi(), 'tapa' => 'koodi', 'lasna' => null, 'kohdat' => []];
+        ] : ['nimi' => oletusNimi(), 'tapa' => 'koodi', 'lasna' => null, 'live' => false, 'kohdat' => []];
     }
     $arkisto = kysy("SELECT * FROM elections WHERE status = 'closed' ORDER BY closed_at DESC")->fetchAll();
 
@@ -278,6 +285,10 @@ function hallintaSivu(): void
     <p><?= h(t('Prepare a vote below. Voters do not see it until you start it.')) ?></p>
 <?php endif; ?>
 <?php if ($tila === 'open' || $tila === 'prepared'): ?>
+    <p><strong><?= h($e['live'] ? t('Live standings: on') : t('Live standings: off')) ?></strong></p>
+    <?= $e['live']
+        ? nappi('live_pois', t('Hide the standings'), $e['id'], '', 'harmaa')
+        : nappi('live_paalle', t('Show the standings live'), $e['id'], $tila === 'open' ? t('Show the votes and the leader now, before voting closes?') : '', 'harmaa') ?>
     <form method="post" class="rivi lasna">
         <?= csrf() ?><input type="hidden" name="id" value="<?= h($e['id']) ?>">
         <label><?= h(t('Eligible voters present')) ?><input type="number" name="lasna" min="1" max="9999" inputmode="numeric" value="<?= h($e['expected']) ?>"></label>
@@ -377,6 +388,8 @@ function lomake(array $l): void
     </fieldset>
     <?php endif; ?>
     <label><?= h(t('Eligible voters present (optional)')) ?><input type="number" name="lasna" min="1" max="9999" inputmode="numeric" value="<?= h($l['lasna']) ?>"></label>
+    <label class="valinta"><input type="checkbox" name="live" value="1"<?= !empty($l['live']) ? ' checked' : '' ?>>
+        <span><strong><?= h(t('Show the standings live')) ?></strong><br><?= h(t('The meeting room screen, and the phones of those who have voted, show the votes and the leader while voting is open. Anyone who knows the address of the screen can see it. Leave this off when electing people.')) ?></span></label>
     <div id="kohdat" data-max="<?= (int)asetus('max_questions') ?>">
     <?php foreach ($kohdat as $i => $k): ?>
         <fieldset class="kohta">

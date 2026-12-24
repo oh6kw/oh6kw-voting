@@ -15,9 +15,10 @@ Mötesdeltagarna röstar med sina egna telefoner och resultatet visas när omrö
 - Flera frågor i samma omröstning och flera val per fråga, till exempel högst 3 styrelsemedlemmar
 - Alternativet blank röst läggs till i varje fråga
 - Alla ser hur många som har röstat, både före och efter att de själva röstat: ”12 / 25 har röstat”
-- Resultatet visas först när omröstningen stängs, och lika röstetal påpekas
+- Resultatet visas när omröstningen stängs, och lika röstetal påpekas. Om du vill kan ställningen visas live under omröstningen.
 - Ett avbrott i anslutningen gör varken att rösten försvinner eller att den räknas två gånger
-- Skärm för möteslokalen, arkiv och utskrift till protokollet
+- Fungerar på telefon, surfplatta och dator
+- Stor skärm för möteslokalen utan inloggning, arkiv och utskrift till protokollet
 - Engelska, finska och svenska. Varje väljare kan välja sitt eget språk.
 
 ## Två sätt att rösta
@@ -48,7 +49,7 @@ Om programmet ligger i en undermapp och regeln inte fungerar, kontrollera ordnin
 ## Så genomförs ett möte
 
 1. Om du använder röstsedlar, gör och skriv ut dem, klipp isär dem och blanda dem. Ge en till varje röstberättigad och anteckna inte vem som fick vilken.
-2. Förbered omröstningen i administrationen och ange antalet närvarande röstberättigade.
+2. Förbered omröstningen i administrationen och ange antalet närvarande röstberättigade. Välj om ställningen ska visas live. Det är avstängt som standard och bör vara av vid personval.
 3. Öppna skärmen för möteslokalen, `?page=screen`.
 4. Starta omröstningen. Formuläret visas i telefonerna automatiskt.
 5. Stäng omröstningen när alla har röstat. Resultatet visas i telefonerna och på skärmen.
@@ -59,9 +60,15 @@ Samma sedlar gäller i mötets alla omröstningar. Den som saknar telefon kan r�
 
 ![Administrationen med en förberedd omröstning](docs/images/admin-sv.png)
 
-Skärmen i möteslokalen visar läget under omröstningen och därefter resultatet:
+Skärmen i möteslokalen visar frågan, alternativen, hur många som väljs och hur många som har röstat. Om det finns flera frågor växlar skärmen mellan dem:
 
 ![Skärmen i möteslokalen under omröstningen](docs/images/screen-open-sv.png)
+
+När ”Visa ställningen live” är på visar skärmen rösterna och ledaren redan under omröstningen. De som redan har röstat ser samma sak i telefonen. Valet kan ändras i administrationen medan omröstningen pågår. Alla som känner till skärmens adress kan se den:
+
+![Skärmen i möteslokalen med ställningen live](docs/images/screen-live-sv.png)
+
+När omröstningen stängs växer staplarna och resultatet visas:
 
 ![Skärmen i möteslokalen med resultatet](docs/images/screen-results-sv.png)
 

@@ -15,9 +15,10 @@ People at a meeting vote with their own phones, and the results appear when voti
 - Several questions in one vote, and several choices per question, for example up to 3 board members
 - A blank vote option is added to every question
 - Everyone sees how many have voted, before and after voting: “12 / 25 voted”
-- Results appear only when voting closes, and ties are pointed out
+- Results appear when voting closes, and ties are pointed out. If you want, the standings can be shown live during voting.
 - A dropped connection neither loses a vote nor counts it twice
-- A screen for the meeting room, an archive and a printout for the minutes
+- Works on phones, tablets and computers
+- A large screen for the meeting room, no login needed, an archive and a printout for the minutes
 - English, Finnish and Swedish. Each voter can choose their own language.
 
 ## Two ways to vote
@@ -48,7 +49,7 @@ If the app is in a subfolder and this rule does not take effect, check the order
 ## Running a meeting
 
 1. If you use voting slips, make and print them, cut them apart and shuffle them. Give one to each eligible voter, and do not record who got which.
-2. Prepare the vote on the admin page and enter the number of eligible voters present.
+2. Prepare the vote on the admin page and enter the number of eligible voters present. Choose whether the standings are shown live. This is off by default and best left off when electing people.
 3. Open the meeting room screen, `?page=screen`.
 4. Start voting. The form appears on the phones automatically.
 5. Close voting when everyone has voted. The results appear on the phones and the screen.
@@ -59,9 +60,15 @@ The same slips work for every vote of the meeting. Someone without a phone can v
 
 ![Admin page with a prepared vote](docs/images/admin-en.png)
 
-The meeting room screen shows the progress during voting and the results afterwards:
+The meeting room screen shows the question, the options, how many are chosen and how many have voted. When there are several questions, it changes between them:
 
 ![Meeting room screen during voting](docs/images/screen-open-en.png)
+
+When “Show the standings live” is on, the screen shows the votes and the leader during voting. Those who have already voted see the same on their phones. It can be switched on the admin page while voting is open. The screen is public to anyone who knows its address:
+
+![Meeting room screen with live standings](docs/images/screen-live-en.png)
+
+When voting closes, the bars grow and the result is shown:
 
 ![Meeting room screen with results](docs/images/screen-results-en.png)
 

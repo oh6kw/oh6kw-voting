@@ -45,11 +45,15 @@ function aanestajanSivu(): void
     sivunAlku(oletusNimi(), 'aanesta', paivitysvalit());
     ?>
 <header class="ylapalkki">
-    <h1 id="nimi"><?= h(oletusNimi()) ?></h1>
-    <p id="yhteys" class="yhteys" role="status"><?= h(t('Connecting…')) ?></p>
+    <div class="ylarivi">
+        <div>
+            <h1 id="nimi"><?= h(oletusNimi()) ?></h1>
+            <p id="yhteys" class="yhteys" role="status"><?= h(t('Connecting…')) ?></p>
+        </div>
+        <div id="maara" class="maara" hidden></div>
+    </div>
 </header>
 <main>
-    <div id="maara" class="maara" hidden></div>
     <div id="viesti" role="alert"></div>
     <div id="nakyma"><p class="laatikko himmea keski"><?= h(t('Loading…')) ?></p></div>
     <noscript><p class="ilmoitus huono"><?= h(t('Voting requires JavaScript to be enabled in the browser.')) ?></p></noscript>
@@ -65,7 +69,9 @@ function tykkiSivu(): void
     ?>
 <header class="ylapalkki">
     <h1 id="nimi"><?= h(oletusNimi()) ?></h1>
-    <p id="yhteys" class="yhteys" role="status"><?= h(t('Connecting…')) ?></p>
+    <p id="sivut" class="sivut" hidden></p>
+    <p id="yhteys" class="yhteys" role="status"></p>
+    <p id="tilanne" class="tilanne"></p>
 </header>
 <main id="nakyma"></main>
 <?php

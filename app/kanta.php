@@ -51,8 +51,12 @@ function kanta(): PDO
     $uusi->exec('PRAGMA foreign_keys = ON');
     $uusi->exec('PRAGMA secure_delete = ON');
     // Taulut luodaan vain kerran. Tavallinen sivunlataus ei tarvitse kirjoituslukkoa.
-    if ((int)$uusi->query('PRAGMA user_version')->fetchColumn() < 1) {
+    $versio = (int)$uusi->query('PRAGMA user_version')->fetchColumn();
+    if ($versio < 1) {
         luoTaulut($uusi);
+    }
+    if ($versio < 2) {
+        paivitaTaulut($uusi);
     }
     return $pdo = $uusi;
 }
@@ -126,6 +130,17 @@ CREATE TABLE login_tries (ip TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX idx_login ON login_tries(ip, at);
 PRAGMA user_version = 1;
 SQL);
+    });
+}
+
+/** Versiosta 2.3 alkaen: äänestyksen tilanteen voi näyttää näytöllä jo äänestyksen aikana. */
+function paivitaTaulut(PDO $pdo): void
+{
+    transaktio($pdo, static function (PDO $pdo): void {
+        if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() < 2) {
+            $pdo->exec('ALTER TABLE elections ADD COLUMN live INTEGER NOT NULL DEFAULT 0');
+            $pdo->exec('PRAGMA user_version = 2');
+        }
     });
 }
 
@@ -212,17 +227,21 @@ function tulokset(string $id): array
     return $kohdat;
 }
 
-/** Julkinen tila puhelimille ja tykille. Valmisteilla olevasta ei kerrota mitään. */
-function julkinenTila(): array
+/**
+ * Julkinen tila puhelimille ja näytölle. Valmisteilla olevasta ei kerrota mitään.
+ * Välitulokset annetaan vain erikseen pyydettäessä, ja vain kun ne on valittu näytettäviksi.
+ */
+function julkinenTila(bool $naytto = false): array
 {
     $e = nykyinen();
     if (!$e || $e['status'] === 'prepared') {
         return ['ok' => true, 'tila' => 'none', 'nimi' => oletusNimi()];
     }
     $auki = $e['status'] === 'open';
-    $kohdat = $auki ? kohdat($e['id']) : tulokset($e['id']);
-    if ($auki) {
-        // Välituloksia ei lähetetä puhelimiin edes piilossa.
+    $live = $naytto && $auki && $e['live'];
+    $kohdat = $auki && !$live ? kohdat($e['id']) : tulokset($e['id']);
+    if ($auki && !$live) {
+        // Välituloksia ei lähetetä edes piilossa.
         foreach ($kohdat as &$k) {
             foreach ($k['vaihtoehdot'] as &$v) {
                 unset($v['aanet']);
@@ -235,6 +254,7 @@ function julkinenTila(): array
         'ok' => true, 'tila' => $e['status'], 'id' => $e['id'], 'nimi' => $e['name'], 'tapa' => $e['mode'],
         'maara' => (int)$e['ballots'],
         'lasna' => $e['expected'] === null ? null : (int)$e['expected'],
+        'live' => $auki && $e['live'],
         'kohdat' => $kohdat,
     ];
 }
@@ -356,6 +376,7 @@ function lueLomake(array $post): array
         'nimi'   => siisti(kentta($post, 'nimi'), 150) ?: oletusNimi(),
         'tapa'   => asetus('voting_slips') && kentta($post, 'tapa') === 'koodi' ? 'koodi' : 'nimi',
         'lasna'  => lueLasna(kentta($post, 'lasna')),
+        'live'   => kentta($post, 'live') === '1',
         'kohdat' => [],
     ];
     $rivit = is_array($post['kohta'] ?? null) ? array_slice($post['kohta'], 0, (int)asetus('max_questions')) : [];
@@ -414,8 +435,8 @@ function valmistele(array $t): void
             kysy('DELETE FROM elections WHERE id = ?', [$nyk['id']]);
         }
         $id = bin2hex(random_bytes(16));
-        kysy("INSERT INTO elections (id, name, mode, status, expected, created_at) VALUES (?, ?, ?, 'prepared', ?, ?)",
-            [$id, $t['nimi'], $t['tapa'], $t['lasna'], time()]);
+        kysy("INSERT INTO elections (id, name, mode, status, expected, live, created_at) VALUES (?, ?, ?, 'prepared', ?, ?, ?)",
+            [$id, $t['nimi'], $t['tapa'], $t['lasna'], (int)$t['live'], time()]);
         foreach ($t['kohdat'] as $k) {
             kysy('INSERT INTO polls (election_id, title, max_choices) VALUES (?, ?, ?)', [$id, $k['otsikko'], $k['max']]);
             $kohta = (int)kanta()->lastInsertId();
@@ -455,6 +476,15 @@ function sulje(string $id): void
         vaadiTila('open', $id);
         kysy("UPDATE elections SET status = 'closed', closed_at = ? WHERE id = ?", [time(), $id]);
     });
+}
+
+/** Tilanteen näyttämisen voi vaihtaa myös kesken äänestyksen. */
+function vaihdaLive(string $id, bool $live): void
+{
+    $n = kysy("UPDATE elections SET live = ? WHERE id = ? AND status <> 'closed'", [(int)$live, $id])->rowCount();
+    if (!$n) {
+        throw new Ilmoitus(t('The state of the vote had already changed. Check the situation below.'));
+    }
 }
 
 function piilota(string $id): void

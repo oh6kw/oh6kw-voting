@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.1 – 2026-12-24
+
+- New meeting room screen. During voting it shows the question, the options, how many are chosen and how many have voted. Afterwards the bars grow and the winner is shown large. It still needs no login.
+- New choice for each vote: "Show the standings live". The screen then shows votes and the leader while voting is open, and so do the phones of those who have already voted. Off by default. It can also be switched on the admin page during voting.
+- The voter's name is remembered in their own browser for the next vote.
+- With several questions, the screen changes between them, so the text stays large.
+- The voting page uses the whole width on computers. The button to review choices stays visible at the bottom.
+- The database is updated automatically. Earlier votes, slips and results are kept.
+
 ## 2.2.0 – 2026-12-23
 
 - Voting slips are now a setting, `voting_slips`, and off by default. When off, people vote by name.

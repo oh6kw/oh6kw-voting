@@ -15,9 +15,10 @@ Kokousväki äänestää omalla puhelimella, ja tulokset ilmestyvät, kun ääne
 - Useita kohtia samassa äänestyksessä, ja kohdassa voi valita usean, esim. enintään 3 hallituksen jäsentä
 - Jokaisessa kohdassa on valmiina tyhjä ääni
 - Kaikki näkevät ennen äänestämistä ja sen jälkeen, moniko on äänestänyt: ”12 / 25 äänestänyt”
-- Tulokset näkyvät vasta, kun äänestys suljetaan, ja tasatulos ilmoitetaan
+- Tulokset näkyvät, kun äänestys suljetaan, ja tasatulos ilmoitetaan. Halutessasi tilanteen voi näyttää livenä jo äänestyksen aikana.
 - Katkennut yhteys ei hukkaa ääntä eikä laske sitä kahdesti
-- Näyttö kokoustilaan, arkisto ja tuloste pöytäkirjaan
+- Toimii puhelimella, tabletilla ja tietokoneella
+- Iso näyttö kokoustilaan ilman kirjautumista, arkisto ja tuloste pöytäkirjaan
 - Englanti, suomi ja ruotsi. Jokainen äänestäjä voi valita oman kielensä.
 
 ## Kaksi tapaa äänestää
@@ -48,7 +49,7 @@ Jos ohjelma on alikansiossa eikä sääntö tehoa, tarkista `location`-lohkojen 
 ## Kokouksen kulku
 
 1. Jos käytät äänestyslappuja, tee ja tulosta ne, leikkaa ne irti ja sekoita. Anna jokaiselle äänioikeutetulle yksi, äläkä kirjaa, kuka sai minkäkin.
-2. Valmistele äänestys hallinnassa ja syötä läsnä olevien äänioikeutettujen määrä.
+2. Valmistele äänestys hallinnassa ja syötä läsnä olevien äänioikeutettujen määrä. Valitse, näytetäänkö tilanne livenä. Se on oletuksena pois, ja henkilövaaleissa se kannattaa pitää pois.
 3. Avaa kokoustilan näyttö, `?page=screen`.
 4. Aloita äänestys. Lomake ilmestyy puhelimiin itsestään.
 5. Sulje äänestys, kun kaikki ovat äänestäneet. Tulokset ilmestyvät puhelimiin ja näytölle.
@@ -59,9 +60,15 @@ Samat laput käyvät kokouksen kaikkiin äänestyksiin. Jos jollakulla ei ole pu
 
 ![Hallinta, jossa on valmisteltu äänestys](docs/images/admin-fi.png)
 
-Kokoustilan näyttö kertoo tilanteen äänestyksen aikana ja näyttää sen jälkeen tulokset:
+Kokoustilan näyttö kertoo, mitä äänestetään, mitkä ovat vaihtoehdot, montako valitaan ja moniko on äänestänyt. Jos kohtia on useita, näyttö vaihtaa niitä vuorotellen:
 
 ![Kokoustilan näyttö äänestyksen aikana](docs/images/screen-open-fi.png)
+
+Kun ”Näytä tilanne livenä” on päällä, näyttö kertoo äänimäärät ja johtajan jo äänestyksen aikana. Jo äänestäneet näkevät saman puhelimestaan. Valinnan voi vaihtaa hallinnassa myös kesken äänestyksen. Näytön näkee kuka tahansa, joka tietää sen osoitteen:
+
+![Kokoustilan näyttö ja tilanne livenä](docs/images/screen-live-fi.png)
+
+Kun äänestys suljetaan, palkit kasvavat ja tulos tulee näkyviin:
 
 ![Kokoustilan näyttö ja tulokset](docs/images/screen-results-fi.png)
 
